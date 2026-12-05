@@ -1,5 +1,7 @@
 # dock-appointment-scheduler
 
+[![ci](https://github.com/andrew-myers-collab/dock-appointment-scheduler/actions/workflows/ci.yml/badge.svg)](https://github.com/andrew-myers-collab/dock-appointment-scheduler/actions/workflows/ci.yml)
+
 Dock appointments kept on a whiteboard or a spreadsheet often double-book a door, put a refrigerated load on a dry door, or stack more trucks than the crew can unload. This page keeps one day of dock door appointments in the browser. It works out each duration from load rules, checks every conflict, suggests the earliest free slot, and shows a day view by door.
 
 ## Quick start
