@@ -1,0 +1,40 @@
+{
+  "schema": "dock-day/1",
+  "date": "2026-12-07",
+  "site": "Demo DC",
+  "settings": { "slotMin": 15, "bufferMin": 15, "maxConcurrent": 4, "dayStart": "05:00", "dayEnd": "21:00" },
+  "rules": {
+    "dry": { "baseMin": 20, "perPalletMin": 2 },
+    "reefer": { "baseMin": 30, "perPalletMin": 2.5 },
+    "parcel": { "baseMin": 15, "perPalletMin": 0 },
+    "floorFactor": 2.0
+  },
+  "doors": [
+    { "id": "D01", "open": "06:00", "close": "18:00", "loadTypes": ["dry", "parcel"], "direction": "inbound", "maxPalletsPerDay": 120 },
+    { "id": "D02", "open": "06:00", "close": "18:00", "loadTypes": ["dry"], "direction": "inbound", "maxPalletsPerDay": 40 },
+    { "id": "D03", "open": "06:00", "close": "18:00", "loadTypes": ["reefer"], "direction": "inbound", "maxPalletsPerDay": 100 },
+    { "id": "D04", "open": "05:00", "close": "21:00", "loadTypes": ["parcel"], "direction": "both", "maxPalletsPerDay": 200 },
+    { "id": "D05", "open": "06:00", "close": "18:00", "loadTypes": ["dry"], "direction": "outbound", "maxPalletsPerDay": 120 },
+    { "id": "D06", "open": "06:00", "close": "18:00", "loadTypes": ["dry"], "direction": "outbound", "maxPalletsPerDay": 120 }
+  ],
+  "appointments": [
+    { "id": "A001", "doorId": "D01", "start": "06:00", "carrier": "Example Freight", "reference": "DEMO-PO-1001", "loadType": "dry", "direction": "inbound", "pallets": 10, "method": "pallet" },
+    { "id": "A002", "doorId": "D01", "start": "07:00", "carrier": "Sample Logistics", "reference": "DEMO-PO-1002", "loadType": "dry", "direction": "inbound", "pallets": 22, "method": "pallet" },
+    { "id": "A003", "doorId": "D01", "start": "08:15", "carrier": "Demo Haulers", "reference": "DEMO-PO-1003", "loadType": "dry", "direction": "inbound", "pallets": 8, "method": "pallet" },
+    { "id": "A004", "doorId": "D01", "start": "11:00", "carrier": "Example Freight", "reference": "DEMO-PO-1004", "loadType": "dry", "direction": "inbound", "pallets": 20, "method": "pallet" },
+    { "id": "A005", "doorId": "D01", "start": "14:00", "carrier": "Sample Logistics", "reference": "DEMO-PO-1005", "loadType": "dry", "direction": "inbound", "pallets": 6, "method": "pallet" },
+    { "id": "A006", "doorId": "D02", "start": "06:30", "carrier": "Demo Haulers", "reference": "DEMO-PO-1006", "loadType": "reefer", "direction": "inbound", "pallets": 5, "method": "pallet" },
+    { "id": "A007", "doorId": "D02", "start": "09:00", "carrier": "Example Freight", "reference": "DEMO-PO-1007", "loadType": "dry", "direction": "inbound", "pallets": 20, "method": "pallet" },
+    { "id": "A008", "doorId": "D02", "start": "11:00", "carrier": "Sample Logistics", "reference": "DEMO-PO-1008", "loadType": "dry", "direction": "inbound", "pallets": 20, "method": "pallet" },
+    { "id": "A009", "doorId": "D03", "start": "09:00", "carrier": "Demo Haulers", "reference": "DEMO-PO-1009", "loadType": "reefer", "direction": "inbound", "pallets": 10, "method": "pallet" },
+    { "id": "A010", "doorId": "D03", "start": "13:00", "carrier": "Example Freight", "reference": "DEMO-PO-1010", "loadType": "reefer", "direction": "inbound", "pallets": 8, "method": "pallet" },
+    { "id": "A011", "doorId": "D03", "start": "15:00", "carrier": "Sample Logistics", "reference": "DEMO-PO-1011", "loadType": "reefer", "direction": "inbound", "pallets": 12, "method": "pallet" },
+    { "id": "A012", "doorId": "D04", "start": "09:00", "carrier": "Demo Haulers", "reference": "DEMO-PO-1012", "loadType": "parcel", "direction": "inbound", "pallets": 2, "method": "pallet" },
+    { "id": "A013", "doorId": "D04", "start": "10:10", "carrier": "Example Freight", "reference": "DEMO-SO-2001", "loadType": "parcel", "direction": "outbound", "pallets": 3, "method": "pallet" },
+    { "id": "A014", "doorId": "D05", "start": "09:00", "carrier": "Sample Logistics", "reference": "DEMO-SO-2002", "loadType": "dry", "direction": "outbound", "pallets": 10, "method": "pallet" },
+    { "id": "A015", "doorId": "D05", "start": "13:00", "carrier": "Example Freight", "reference": "DEMO-SO-2003", "loadType": "dry", "direction": "outbound", "pallets": 12, "method": "pallet" },
+    { "id": "A016", "doorId": "D06", "start": "09:00", "carrier": "Demo Haulers", "reference": "DEMO-SO-2004", "loadType": "dry", "direction": "outbound", "pallets": 10, "method": "pallet" },
+    { "id": "A017", "doorId": "D06", "start": "12:00", "carrier": "Sample Logistics", "reference": "DEMO-SO-2003", "loadType": "dry", "direction": "outbound", "pallets": 6, "method": "pallet" },
+    { "id": "A018", "doorId": "D06", "start": "17:30", "carrier": "Example Freight", "reference": "DEMO-SO-2005", "loadType": "dry", "direction": "outbound", "pallets": 10, "method": "pallet" }
+  ]
+}

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dock appointment scheduler</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 1rem; color: #1b1b1b; }
+  h1 { font-size: 1.3rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+  fieldset { border: 1px solid #bbb; margin: .5rem 0; }
+  label { margin-right: .8rem; white-space: nowrap; }
+  input, select, button { font: inherit; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #ccc; padding: 2px 6px; text-align: left; }
+  #view { overflow-x: auto; }
+  #view th, #view td { padding: 0; min-width: 14px; height: 18px; text-align: center; font-size: 11px; }
+  #view th.door { padding: 2px 6px; font-size: 14px; }
+  td.booked { background: #4a78b5; color: #fff; }
+  td.conflict { background: #c62828; color: #fff; font-weight: bold; }
+  .error { color: #c62828; font-weight: bold; }
+  .warning { color: #8a5a00; font-weight: bold; }
+  #msg { min-height: 1.4em; }
+  @media print { form, fieldset, button, #tools, h1 + p { display: none; } }
+</style>
+</head>
+<body>
+<h1>Dock appointment scheduler</h1>
+<p>One site, one day. Data stays in this browser. All sample data is synthetic.</p>
+
+<fieldset id="tools">
+  <label>Date <input type="date" id="date"></label>
+  <label>Site <span id="site"></span></label>
+  <button type="button" id="sample">Load sample</button>
+  <button type="button" id="exportJson">Export JSON</button>
+  <button type="button" id="exportCsv">Export CSV</button>
+  <button type="button" id="importBtn">Import</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</fieldset>
+
+<form id="settings">
+  <fieldset>
+    <legend>Settings</legend>
+    <label>Slot minutes <input type="number" id="slotMin" min="1" step="1" style="width:5em"></label>
+    <label>Buffer minutes <input type="number" id="bufferMin" min="0" step="1" style="width:5em"></label>
+    <label>Max trucks at one time <input type="number" id="maxConcurrent" min="1" step="1" style="width:5em"></label>
+  </fieldset>
+</form>
+
+<form id="form">
+  <fieldset>
+    <legend>New appointment</legend>
+    <label>Carrier <input id="carrier" required></label>
+    <label>Reference <input id="reference"></label>
+    <label>Load type <select id="loadType"></select></label>
+    <label>Direction <select id="direction"><option>inbound</option><option>outbound</option></select></label>
+    <label>Pallets <input type="number" id="pallets" min="0" max="60" step="1" value="10" style="width:5em"></label>
+    <label>Method <select id="method"><option>pallet</option><option>floor</option></select></label>
+    <label>Door (optional) <select id="doorId"></select></label>
+    <label>Start (optional) <input type="time" id="start"></label>
+    <button type="button" id="suggest">Suggest</button>
+    <button type="submit">Add</button>
+  </fieldset>
+</form>
+<p id="msg" role="status"></p>
+
+<h2>Findings</h2>
+<ul id="findings"></ul>
+
+<h2>Day view</h2>
+<p>Blue = booked (#). Red = conflict (!).</p>
+<div id="view"></div>
+
+<h2>Door use</h2>
+<div id="util"></div>
+
+<h2>Appointments</h2>
+<div id="list"></div>
+
+<script src="src/dock.js"></script>
+<script src="src/store.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.Dock, S = window.Store, day;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function say(text) { $("msg").textContent = text; }
+
+  // A new day reuses the doors, rules, and settings of the sample, with no appointments.
+  function newDay(date) {
+    var d = D.loadSample();
+    d.date = date;
+    d.appointments = [];
+    return d;
+  }
+
+  function openDate(date) {
+    var saved = S.load(date);
+    try { day = saved ? D.fromJSON(JSON.stringify(saved)) : newDay(date); } catch (e) { day = newDay(date); }
+    render();
+  }
+
+  function persist() { S.save(day); }
+
+  function fillSelect(sel, values, blank) {
+    var keep = sel.value;
+    sel.textContent = "";
+    if (blank) sel.appendChild(el("option", "(any door)")).value = "";
+    values.forEach(function (v) { sel.appendChild(el("option", v)).value = v; });
+    if (keep) sel.value = keep;
+  }
+
+  function render() {
+    var v = D.validate(day);
+    $("date").value = day.date || "";
+    $("site").textContent = day.site || "";
+    var f = $("findings"), view = $("view"), util = $("util"), list = $("list");
+    f.textContent = ""; view.textContent = ""; util.textContent = ""; list.textContent = "";
+    if (!v.ok) {
+      v.errors.forEach(function (e) { f.appendChild(el("li", e.code + " " + e.text, "error")); });
+      return;
+    }
+    var st = day.settings;
+    $("slotMin").value = st.slotMin; $("bufferMin").value = st.bufferMin; $("maxConcurrent").value = st.maxConcurrent;
+    fillSelect($("loadType"), Object.keys(day.rules).filter(function (k) { return k !== "floorFactor"; }));
+    fillSelect($("doorId"), day.doors.map(function (d) { return d.id; }), true);
+    $("start").step = st.slotMin * 60;
+
+    var findings = D.check(day);
+    if (!findings.length) f.appendChild(el("li", "No findings."));
+    findings.forEach(function (x) {
+      var li = el("li");
+      li.appendChild(el("span", x.id + " " + x.severity, x.severity));
+      li.appendChild(document.createTextNode(" " + x.doorId + ": " + x.text));
+      f.appendChild(li);
+    });
+
+    var vw = D.dayView(day), t = el("table"), head = el("tr");
+    head.appendChild(el("th", "Door", "door"));
+    vw.slots.forEach(function (s) { head.appendChild(el("th", s.slice(3) === "00" ? s.slice(0, 2) : "")); });
+    t.appendChild(head);
+    vw.rows.forEach(function (r) {
+      var tr = el("tr");
+      tr.appendChild(el("th", r.doorId, "door"));
+      r.cells.forEach(function (c) {
+        var td = el("td", c.apptId === null ? "" : c.conflict ? "!" : "#", c.apptId === null ? "" : c.conflict ? "conflict" : "booked");
+        td.title = c.start + (c.apptId ? " " + c.apptId : "");
+        tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
+    view.appendChild(t);
+
+    var u = D.utilization(day), ut = el("table"), uh = el("tr");
+    ["Door", "Booked min", "Open min", "Use %", "Pallets"].forEach(function (h) { uh.appendChild(el("th", h)); });
+    ut.appendChild(uh);
+    Object.keys(u).forEach(function (id) {
+      var tr = el("tr");
+      [id, u[id].bookedMin, u[id].openMin, u[id].pct.toFixed(1), u[id].pallets].forEach(function (x) { tr.appendChild(el("td", String(x))); });
+      ut.appendChild(tr);
+    });
+    util.appendChild(ut);
+
+    var lt = el("table"), lh = el("tr");
+    ["ID", "Door", "Start", "End", "Carrier", "Reference", "Load", "Direction", "Pallets", "Method", ""].forEach(function (h) { lh.appendChild(el("th", h)); });
+    lt.appendChild(lh);
+    day.appointments.slice().sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; }).forEach(function (a) {
+      var end = D.toHHMM(D.toMin(a.start) + D.duration(a, day.rules, st.slotMin));
+      var tr = el("tr");
+      [a.id, a.doorId, a.start, end, a.carrier, a.reference, a.loadType, a.direction, a.pallets, a.method].forEach(function (x) { tr.appendChild(el("td", String(x))); });
+      var td = el("td"), b = el("button", "Delete");
+      b.type = "button";
+      b.onclick = function () {
+        day.appointments = day.appointments.filter(function (p) { return p.id !== a.id; });
+        persist(); render();
+      };
+      td.appendChild(b); tr.appendChild(td); lt.appendChild(tr);
+    });
+    list.appendChild(lt);
+  }
+
+  function request() {
+    return {
+      loadType: $("loadType").value, direction: $("direction").value,
+      pallets: Number($("pallets").value), method: $("method").value,
+      doorId: $("doorId").value || undefined, notBefore: $("start").value || undefined
+    };
+  }
+
+  $("suggest").onclick = function () {
+    var r = D.suggest(day, request());
+    if (r.doorId === null) { say("No suggestion: " + r.reason); return; }
+    $("doorId").value = r.doorId; $("start").value = r.start;
+    say("Suggested door " + r.doorId + ", " + r.start + " to " + r.end + ".");
+  };
+
+  $("form").onsubmit = function (ev) {
+    ev.preventDefault();
+    if (!D.validate(day).ok) { say("Fix the day errors first."); return; }
+    var q = request(), door = $("doorId").value, start = $("start").value;
+    if (!door || !start) {
+      var r = D.suggest(day, q);
+      if (r.doorId === null) { say("Not added: " + r.reason); return; }
+      door = r.doorId; start = r.start;
+    }
+    var n = day.appointments.reduce(function (m, a) { return Math.max(m, Number(a.id.slice(1)) || 0); }, 0) + 1;
+    var appt = {
+      id: "A" + String(n).padStart(3, "0"), doorId: door, start: start, carrier: $("carrier").value,
+      reference: $("reference").value, loadType: q.loadType, direction: q.direction, pallets: q.pallets, method: q.method
+    };
+    var trial = JSON.parse(JSON.stringify(day));
+    trial.appointments.push(appt);
+    var v = D.validate(trial);
+    if (!v.ok) { say("Not added: " + v.errors[0].code + " " + v.errors[0].text); return; }
+    day = trial; persist(); render();
+    say("Added " + appt.id + " at " + door + ", " + start + ".");
+    $("form").reset(); $("doorId").value = "";
+  };
+
+  $("date").onchange = function () { if ($("date").value) openDate($("date").value); };
+  $("sample").onclick = function () { day = D.loadSample(); persist(); render(); say("Sample day loaded."); };
+
+  ["slotMin", "bufferMin", "maxConcurrent"].forEach(function (k) {
+    $(k).onchange = function () {
+      var n = Number($(k).value);
+      if (!Number.isInteger(n)) { render(); return; }
+      var old = day.settings[k];
+      day.settings[k] = n;
+      if (!D.validate(day).ok) { day.settings[k] = old; say("Setting not valid."); }
+      persist(); render();
+    };
+  });
+
+  $("exportJson").onclick = function () { S.download("dock-" + day.date + ".json", JSON.stringify(day, null, 2), "application/json"); };
+  $("exportCsv").onclick = function () {
+    try { S.download("dock-" + day.date + ".csv", D.toCSV(day), "text/csv"); } catch (e) { say("Cannot export: " + e.message); }
+  };
+  $("importBtn").onclick = function () { $("importFile").click(); };
+  $("importFile").onchange = function () {
+    var file = $("importFile").files[0];
+    if (!file) return;
+    S.readFile(file).then(function (text) {
+      day = D.fromJSON(text);
+      if (D.validate(day).ok) persist();
+      render();
+      say("Imported " + file.name + ".");
+    }).catch(function (e) { say("Import failed: " + e.message); });
+    $("importFile").value = "";
+  };
+
+  var today = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+  openDate(today.getFullYear() + "-" + p(today.getMonth() + 1) + "-" + p(today.getDate()));
+})();
+</script>
+</body>
+</html>

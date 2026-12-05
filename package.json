@@ -1,0 +1,12 @@
+{
+  "name": "dock-appointment-scheduler",
+  "version": "1.0.0",
+  "description": "Dock door appointments in the browser: duration rules, conflict checks, earliest-slot suggestion, day view.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "demo": "node demo.js"
+  },
+  "engines": { "node": ">=20" }
+}

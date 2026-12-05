@@ -1,0 +1,23 @@
+{
+  "schema": "dock-day/1",
+  "date": "2026-12-07",
+  "site": "Demo DC",
+  "settings": { "slotMin": 15, "bufferMin": 15, "maxConcurrent": 4, "dayStart": "05:00", "dayEnd": "21:00" },
+  "rules": {
+    "dry": { "baseMin": 20, "perPalletMin": 2 },
+    "reefer": { "baseMin": 30, "perPalletMin": 2.5 },
+    "parcel": { "baseMin": 15, "perPalletMin": 0 },
+    "floorFactor": 2.0
+  },
+  "doors": [
+    { "id": "D01", "open": "06:00", "close": "18:00", "loadTypes": ["dry", "parcel"], "direction": "inbound", "maxPalletsPerDay": 120 },
+    { "id": "D02", "open": "06:00", "close": "18:00", "loadTypes": ["reefer"], "direction": "inbound", "maxPalletsPerDay": 100 },
+    { "id": "D03", "open": "06:00", "close": "18:00", "loadTypes": ["dry"], "direction": "outbound", "maxPalletsPerDay": 120 }
+  ],
+  "appointments": [
+    { "id": "A001", "doorId": "D01", "start": "06:00", "carrier": "Example Freight", "reference": "DEMO-PO-3001", "loadType": "dry", "direction": "inbound", "pallets": 10, "method": "pallet" },
+    { "id": "A002", "doorId": "D01", "start": "07:00", "carrier": "Sample Logistics", "reference": "DEMO-PO-3002", "loadType": "dry", "direction": "inbound", "pallets": 12, "method": "pallet" },
+    { "id": "A003", "doorId": "D02", "start": "08:00", "carrier": "Demo Haulers", "reference": "DEMO-PO-3003", "loadType": "reefer", "direction": "inbound", "pallets": 8, "method": "pallet" },
+    { "id": "A004", "doorId": "D03", "start": "09:00", "carrier": "Example Freight", "reference": "DEMO-SO-4001", "loadType": "dry", "direction": "outbound", "pallets": 14, "method": "floor" }
+  ]
+}
